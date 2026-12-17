@@ -3,6 +3,7 @@ import '../style/interview.scss'
 import { useInterview } from '../hooks/useInterview.js'
 import { useParams } from 'react-router'
 import LoadingScreen from '../../../components/LoadingScreen'
+import Navbar from '../../../components/Navbar'
 
 
 
@@ -89,8 +90,10 @@ const Interview = () => {
 
 
     return (
-        <div className='interview-page'>
-            <div className='interview-layout'>
+        <div className='interview-shell'>
+            <Navbar />
+            <div className='interview-page'>
+                <div className='interview-layout'>
 
                 {/* ── Left Nav ── */}
                 <nav className='interview-nav'>
@@ -199,6 +202,7 @@ const Interview = () => {
 
                 </aside>
             </div>
+        </div>
         </div>
     )
 }

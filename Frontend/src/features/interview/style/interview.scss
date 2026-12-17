@@ -19,9 +19,16 @@ $severity-low: #3fb950;
 }
 
 // ── Page Shell ────────────────────────────────────────────────────────────────
+.interview-shell {
+    min-height: 100vh;
+    background-color: $bg-page;
+    display: flex;
+    flex-direction: column;
+}
+
 .interview-page {
     width: 100%;
-    min-height: 100vh;
+    flex: 1;
     background-color: $bg-page;
     color: $text-primary;
     font-family: $font-stack;
