@@ -15,6 +15,8 @@ export const useInterview = () => {
 
     const { loading, setLoading, report, setReport, reports, setReports } = context
     const [error, setError] = useState(null)
+    const [pdfLoading, setPdfLoading] = useState(false)
+    const [pdfError, setPdfError] = useState(null)
 
     const generateReport = useCallback(async ({ jobDescription, selfDescription, resumeFile }) => {
         setLoading(true)
@@ -62,8 +64,8 @@ export const useInterview = () => {
     }, [setLoading, setReports])
 
     const getResumePdf = useCallback(async (interviewReportId) => {
-        setLoading(true)
-        setError(null)
+        setPdfLoading(true)
+        setPdfError(null)
         try {
             const response = await generateResumePdf({ interviewReportId })
             const url = window.URL.createObjectURL(new Blob([ response ], { type: "application/pdf" }))
@@ -75,11 +77,23 @@ export const useInterview = () => {
             link.remove()
             window.URL.revokeObjectURL(url)
         } catch (err) {
-            setError(err?.response?.data?.message || err?.message || "Failed to generate resume PDF.")
+            let message = err?.message || "Failed to generate resume PDF."
+            if (err?.response?.data instanceof Blob) {
+                try {
+                    const text = await err.response.data.text()
+                    const parsed = JSON.parse(text)
+                    if (parsed?.message) message = parsed.message
+                } catch {
+                    // keep fallback message
+                }
+            } else if (err?.response?.data?.message) {
+                message = err.response.data.message
+            }
+            setPdfError(message)
         } finally {
-            setLoading(false)
+            setPdfLoading(false)
         }
-    }, [setLoading])
+    }, [])
 
     useEffect(() => {
         if (interviewId) {
@@ -89,6 +103,6 @@ export const useInterview = () => {
         }
     }, [ interviewId, getReportById, getReports ])
 
-    return { loading, error, report, reports, generateReport, getReportById, getReports, getResumePdf }
+    return { loading, error, pdfLoading, pdfError, report, reports, generateReport, getReportById, getReports, getResumePdf }
 
 }
