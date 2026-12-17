@@ -2,6 +2,17 @@ const userModel = require("../models/user.model")
 const bcrypt = require("bcryptjs")
 const jwt = require("jsonwebtoken")
 const tokenBlacklistModel = require("../models/blacklist.model")
+const { extractToken } = require("../middlewares/auth.middleware")
+
+function getCookieOptions(req) {
+    const isSecure = req.secure || req.headers["x-forwarded-proto"] === "https" || process.env.NODE_ENV === "production";
+    return {
+        httpOnly: true,
+        secure: isSecure,
+        sameSite: isSecure ? "none" : "lax",
+        maxAge: 24 * 60 * 60 * 1000 // 1 day
+    };
+}
 
 /**
  * @name registerUserController
@@ -42,11 +53,12 @@ async function registerUserController(req, res) {
         { expiresIn: "1d" }
     )
 
-    res.cookie("token", token)
+    res.cookie("token", token, getCookieOptions(req))
 
 
     res.status(201).json({
         message: "User registered successfully",
+        token,
         user: {
             id: user._id,
             username: user.username,
@@ -65,6 +77,12 @@ async function registerUserController(req, res) {
 async function loginUserController(req, res) {
 
     const { email, password } = req.body
+
+    if (!email || !password) {
+        return res.status(400).json({
+            message: "Please provide email and password"
+        })
+    }
 
     const user = await userModel.findOne({ email })
 
@@ -88,14 +106,10 @@ async function loginUserController(req, res) {
         { expiresIn: "1d" }
     )
 
-    res.cookie("token", token, {
-        httpOnly: true,
-        secure: true,       // CRITICAL: Required for HTTPS domains (Render & Vercel)
-        sameSite: "none",   // CRITICAL: Allows the cookie to be saved cross-domain
-        maxAge: 24 * 60 * 60 * 1000 // 1 day (or whatever your expiration is)
-    });
+    res.cookie("token", token, getCookieOptions(req));
     res.status(200).json({
         message: "User loggedIn successfully.",
+        token,
         user: {
             id: user._id,
             username: user.username,
@@ -111,13 +125,14 @@ async function loginUserController(req, res) {
  * @access public
  */
 async function logoutUserController(req, res) {
-    const token = req.cookies.token
+    const token = extractToken(req)
 
     if (token) {
         await tokenBlacklistModel.create({ token })
     }
 
-    res.clearCookie("token")
+    const { maxAge, ...clearOptions } = getCookieOptions(req)
+    res.clearCookie("token", clearOptions)
 
     res.status(200).json({
         message: "User logged out successfully"
@@ -133,7 +148,11 @@ async function getMeController(req, res) {
 
     const user = await userModel.findById(req.user.id)
 
-
+    if (!user) {
+        return res.status(404).json({
+            message: "User not found"
+        })
+    }
 
     res.status(200).json({
         message: "User details fetched successfully",

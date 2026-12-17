@@ -1,6 +1,4 @@
 const { GoogleGenAI } = require("@google/genai")
-const { z } = require("zod")
-const { zodToJsonSchema } = require("zod-to-json-schema")
 const puppeteer = require("puppeteer")
 
 const ai = new GoogleGenAI({
@@ -43,7 +41,7 @@ const nativeGeminiSchema = {
                 type: "object",
                 properties: {
                     skill: { type: "string" },
-                    severity: { type: "string" }
+                    severity: { type: "string", enum: ["low", "medium", "high"] }
                 },
                 required: ["skill", "severity"]
             }
@@ -97,31 +95,38 @@ Job Description: ${jobDescription}`;
 
 
 async function generatePdfFromHtml(htmlContent) {
+    const browserWSEndpoint = process.env.BROWSERLESS_WS_ENDPOINT || "wss://chrome.browserless.io?token=2V5Ta2THW8pRlWx4fb56596acf5bbc51e9277dc3411c59920"
     const browser = await puppeteer.connect({
-    browserWSEndpoint: `wss://chrome.browserless.io?token=2V5Ta2THW8pRlWx4fb56596acf5bbc51e9277dc3411c59920`
-});
-    const page = await browser.newPage();
-    await page.setContent(htmlContent, { waitUntil: "networkidle0" })
+        browserWSEndpoint
+    });
+    try {
+        const page = await browser.newPage();
+        await page.setContent(htmlContent, { waitUntil: "networkidle0" })
 
-    const pdfBuffer = await page.pdf({
-        format: "A4", margin: {
-            top: "20mm",
-            bottom: "20mm",
-            left: "15mm",
-            right: "15mm"
-        }
-    })
+        const pdfBuffer = await page.pdf({
+            format: "A4", margin: {
+                top: "20mm",
+                bottom: "20mm",
+                left: "15mm",
+                right: "15mm"
+            }
+        })
 
-    await browser.close()
-
-    return pdfBuffer
+        return pdfBuffer
+    } finally {
+        await browser.close()
+    }
 }
 
-async function generateResumePdf({ resume, selfDescription, jobDescription }) {
+const resumePdfNativeSchema = {
+    type: "object",
+    properties: {
+        html: { type: "string" }
+    },
+    required: ["html"]
+};
 
-    const resumePdfSchema = z.object({
-        html: z.string().describe("The HTML content of the resume which can be converted to PDF using any library like puppeteer")
-    })
+async function generateResumePdf({ resume, selfDescription, jobDescription }) {
 
     const prompt = `Generate resume for a candidate with the following details:
                         Resume: ${resume}
@@ -141,7 +146,7 @@ async function generateResumePdf({ resume, selfDescription, jobDescription }) {
         contents: prompt,
         config: {
             responseMimeType: "application/json",
-            responseSchema: zodToJsonSchema(resumePdfSchema),
+            responseSchema: resumePdfNativeSchema,
         }
     })
 
