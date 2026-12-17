@@ -2,10 +2,11 @@ import React, { useState } from 'react'
 import { useNavigate, Link, Navigate } from 'react-router'
 import "../auth.form.scss"
 import { useAuth } from '../hooks/useAuth'
+import LoadingScreen from '../../../components/LoadingScreen'
 
 const Login = () => {
 
-    const { user, loading, error, handleLogin } = useAuth()
+    const { user, loading, submitting, error, handleLogin } = useAuth()
     const navigate = useNavigate()
 
     const [ email, setEmail ] = useState("")
@@ -19,8 +20,13 @@ const Login = () => {
         }
     }
 
-    if(loading){
-        return (<main><h1>Loading.......</h1></main>)
+    if (loading) {
+        return (
+            <LoadingScreen
+                title="Checking your session..."
+                subtitle="Connecting to InterviewAI"
+            />
+        )
     }
 
     if (user) {
@@ -38,16 +44,19 @@ const Login = () => {
                         <input
                             value={email}
                             onChange={(e) => { setEmail(e.target.value) }}
-                            type="email" id="email" name='email' placeholder='Enter email address' required />
+                            type="email" id="email" name='email' placeholder='Enter email address' required disabled={submitting} />
                     </div>
                     <div className="input-group">
                         <label htmlFor="password">Password</label>
                         <input
                             value={password}
                             onChange={(e) => { setPassword(e.target.value) }}
-                            type="password" id="password" name='password' placeholder='Enter password' required />
+                            type="password" id="password" name='password' placeholder='Enter password' required disabled={submitting} />
                     </div>
-                    <button className='button primary-button' >Login</button>
+                    <button className='button primary-button' disabled={submitting}>
+                        {submitting && <span className="btn-spinner" aria-hidden="true" />}
+                        {submitting ? "Signing in..." : "Login"}
+                    </button>
                 </form>
                 <p>Don't have an account? <Link to={"/register"} >Register</Link> </p>
             </div>

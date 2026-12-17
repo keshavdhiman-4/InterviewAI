@@ -6,6 +6,7 @@ export const useAuth = () => {
 
     const context = useContext(AuthContext)
     const { user, setUser, loading, setLoading } = context
+    const [submitting, setSubmitting] = useState(false)
     const [error, setError] = useState(null)
 
     const extractErrorMessage = (err, fallback) => {
@@ -13,7 +14,7 @@ export const useAuth = () => {
     }
 
     const handleLogin = async ({ email, password }) => {
-        setLoading(true)
+        setSubmitting(true)
         setError(null)
         try {
             const data = await login({ email, password })
@@ -23,12 +24,12 @@ export const useAuth = () => {
             setError(extractErrorMessage(err, "Login failed. Please try again."))
             return false
         } finally {
-            setLoading(false)
+            setSubmitting(false)
         }
     }
 
     const handleRegister = async ({ username, email, password }) => {
-        setLoading(true)
+        setSubmitting(true)
         setError(null)
         try {
             const data = await register({ username, email, password })
@@ -38,7 +39,7 @@ export const useAuth = () => {
             setError(extractErrorMessage(err, "Registration failed. Please try again."))
             return false
         } finally {
-            setLoading(false)
+            setSubmitting(false)
         }
     }
 
@@ -55,5 +56,5 @@ export const useAuth = () => {
         }
     }
 
-    return { user, loading, error, handleRegister, handleLogin, handleLogout }
+    return { user, loading, submitting, error, handleRegister, handleLogin, handleLogout }
 }

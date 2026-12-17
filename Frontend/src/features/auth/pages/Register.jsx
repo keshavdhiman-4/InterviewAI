@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { useNavigate, Link, Navigate } from 'react-router'
 import "../auth.form.scss"
 import { useAuth } from '../hooks/useAuth'
+import LoadingScreen from '../../../components/LoadingScreen'
 
 const Register = () => {
 
@@ -10,7 +11,7 @@ const Register = () => {
     const [ email, setEmail ] = useState("")
     const [ password, setPassword ] = useState("")
 
-    const { user, loading, error, handleRegister } = useAuth()
+    const { user, loading, submitting, error, handleRegister } = useAuth()
     
     const handleSubmit = async (e) => {
         e.preventDefault()
@@ -20,8 +21,13 @@ const Register = () => {
         }
     }
 
-    if(loading){
-        return (<main><h1>Loading.......</h1></main>)
+    if (loading) {
+        return (
+            <LoadingScreen
+                title="Checking your session..."
+                subtitle="Connecting to InterviewAI"
+            />
+        )
     }
 
     if (user) {
@@ -41,24 +47,27 @@ const Register = () => {
                         <input
                             value={username}
                             onChange={(e) => { setUsername(e.target.value) }}
-                            type="text" id="username" name='username' placeholder='Enter username' required />
+                            type="text" id="username" name='username' placeholder='Enter username' required disabled={submitting} />
                     </div>
                     <div className="input-group">
                         <label htmlFor="email">Email</label>
                         <input
                             value={email}
                             onChange={(e) => { setEmail(e.target.value) }}
-                            type="email" id="email" name='email' placeholder='Enter email address' required />
+                            type="email" id="email" name='email' placeholder='Enter email address' required disabled={submitting} />
                     </div>
                     <div className="input-group">
                         <label htmlFor="password">Password</label>
                         <input
                             value={password}
                             onChange={(e) => { setPassword(e.target.value) }}
-                            type="password" id="password" name='password' placeholder='Enter password' required />
+                            type="password" id="password" name='password' placeholder='Enter password' required disabled={submitting} />
                     </div>
 
-                    <button className='button primary-button' >Register</button>
+                    <button className='button primary-button' disabled={submitting}>
+                        {submitting && <span className="btn-spinner" aria-hidden="true" />}
+                        {submitting ? "Creating account..." : "Register"}
+                    </button>
 
                 </form>
 

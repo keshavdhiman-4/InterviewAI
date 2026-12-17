@@ -2,10 +2,18 @@ import React, { useState, useRef } from 'react'
 import "../style/home.scss"
 import { useInterview } from '../hooks/useInterview.js'
 import { useNavigate } from 'react-router'
+import LoadingScreen from '../../../components/LoadingScreen'
+
+const GENERATION_STEPS = [
+    "Reading your resume & profile",
+    "Evaluating job requirements & match score",
+    "Crafting technical & behavioral questions",
+    "Building your personalized study roadmap",
+]
 
 const Home = () => {
 
-    const { loading, error, generateReport, reports } = useInterview()
+    const { generating, reportsLoading, error, generateReport, reports } = useInterview()
     const [ jobDescription, setJobDescription ] = useState("")
     const [ selfDescription, setSelfDescription ] = useState("")
     const [ selectedFileName, setSelectedFileName ] = useState("")
@@ -31,11 +39,16 @@ const Home = () => {
         }
     }
 
-    if (loading) {
+    if (generating) {
         return (
-            <main className='loading-screen'>
-                <h1>Loading your interview plan...</h1>
-            </main>
+            <LoadingScreen
+                title="Building Your Interview Strategy"
+                subtitle="Our AI is tailoring questions, skill gaps, and a study roadmap to your profile."
+                steps={GENERATION_STEPS}
+                stepIntervalMs={2000}
+                showElapsed
+                hint="Usually takes 5–15 seconds"
+            />
         )
     }
 
@@ -138,7 +151,7 @@ const Home = () => {
                     <span className='footer-info'>
                         {(formError || error)
                             ? <span style={{ color: "#ff5c7c" }}>{formError || error}</span>
-                            : "AI-Powered Strategy Generation \u2022 Approx 30s"}
+                            : "AI-Powered Strategy Generation \u2022 Usually takes 5\u201315s"}
                     </span>
                     <button
                         onClick={handleGenerateReport}
@@ -150,7 +163,15 @@ const Home = () => {
             </div>
 
             {/* Recent Reports List */}
-            {reports.length > 0 && (
+            {reportsLoading ? (
+                <section className='recent-reports'>
+                    <h2>My Recent Interview Plans</h2>
+                    <div className='inline-loading'>
+                        <span className='btn-spinner' aria-hidden="true" />
+                        <span>Loading your recent plans...</span>
+                    </div>
+                </section>
+            ) : reports.length > 0 && (
                 <section className='recent-reports'>
                     <h2>My Recent Interview Plans</h2>
                     <ul className='reports-list'>

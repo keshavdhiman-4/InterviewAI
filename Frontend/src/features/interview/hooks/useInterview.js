@@ -15,11 +15,13 @@ export const useInterview = () => {
 
     const { loading, setLoading, report, setReport, reports, setReports } = context
     const [error, setError] = useState(null)
+    const [generating, setGenerating] = useState(false)
+    const [reportsLoading, setReportsLoading] = useState(false)
     const [pdfLoading, setPdfLoading] = useState(false)
     const [pdfError, setPdfError] = useState(null)
 
     const generateReport = useCallback(async ({ jobDescription, selfDescription, resumeFile }) => {
-        setLoading(true)
+        setGenerating(true)
         setError(null)
         try {
             const response = await generateInterviewReport({ jobDescription, selfDescription, resumeFile })
@@ -29,9 +31,9 @@ export const useInterview = () => {
             setError(err?.response?.data?.message || err?.message || "Failed to generate interview report.")
             return null
         } finally {
-            setLoading(false)
+            setGenerating(false)
         }
-    }, [setLoading, setReport])
+    }, [setReport])
 
     const getReportById = useCallback(async (id) => {
         setLoading(true)
@@ -49,7 +51,7 @@ export const useInterview = () => {
     }, [setLoading, setReport])
 
     const getReports = useCallback(async () => {
-        setLoading(true)
+        setReportsLoading(true)
         setError(null)
         try {
             const response = await getAllInterviewReports()
@@ -59,9 +61,9 @@ export const useInterview = () => {
             setError(err?.response?.data?.message || err?.message || "Failed to load interview reports.")
             return []
         } finally {
-            setLoading(false)
+            setReportsLoading(false)
         }
-    }, [setLoading, setReports])
+    }, [setReports])
 
     const getResumePdf = useCallback(async (interviewReportId) => {
         setPdfLoading(true)
@@ -103,6 +105,6 @@ export const useInterview = () => {
         }
     }, [ interviewId, getReportById, getReports ])
 
-    return { loading, error, pdfLoading, pdfError, report, reports, generateReport, getReportById, getReports, getResumePdf }
+    return { loading, generating, reportsLoading, error, pdfLoading, pdfError, report, reports, generateReport, getReportById, getReports, getResumePdf }
 
 }
