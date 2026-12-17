@@ -5,6 +5,52 @@ const ai = new GoogleGenAI({
     apiKey: process.env.GOOGLE_GENAI_API_KEY
 })
 
+const MODEL_FALLBACKS = [
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
+    "gemini-3-flash-preview",
+    "gemini-flash-lite-latest"
+];
+
+function isTransientAiError(err) {
+    const status = err?.status || err?.code;
+    const msg = String(err?.message || "");
+    return (
+        status === 503 ||
+        status === 429 ||
+        status === 500 ||
+        msg.includes("503") ||
+        msg.includes("429") ||
+        msg.includes("UNAVAILABLE") ||
+        msg.includes("high demand") ||
+        msg.includes("RESOURCE_EXHAUSTED")
+    );
+}
+
+async function generateWithFallback({ contents, config }) {
+    let lastError;
+    for (const model of MODEL_FALLBACKS) {
+        try {
+            return await ai.models.generateContent({
+                model,
+                contents,
+                config
+            });
+        } catch (err) {
+            lastError = err;
+            if (!isTransientAiError(err)) {
+                throw err;
+            }
+            console.warn(`Model ${model} unavailable (${err?.status || "transient"}), trying fallback...`);
+            await new Promise((r) => setTimeout(r, 400));
+        }
+    }
+    const friendly = new Error("AI service is temporarily experiencing high demand. Please try again in a few seconds.");
+    friendly.status = 503;
+    friendly.cause = lastError;
+    throw friendly;
+}
+
 
 const nativeGeminiSchema = {
     type: "object",
@@ -81,8 +127,7 @@ Resume: ${resume}
 Self Description: ${selfDescription}
 Job Description: ${jobDescription}`;
 
-    const response = await ai.models.generateContent({
-        model: "gemini-3.5-flash-lite",
+    const response = await generateWithFallback({
         contents: prompt,
         config: {
             responseMimeType: "application/json",
@@ -146,8 +191,7 @@ async function generateResumePdf({ resume, selfDescription, jobDescription }) {
                         The resume should not be so lengthy, it should ideally be 1-2 pages long when converted to PDF. Focus on quality rather than quantity and make sure to include all the relevant information that can increase the candidate's chances of getting an interview call for the given job description.
                     `
 
-    const response = await ai.models.generateContent({
-        model: "gemini-3.5-flash-lite",
+    const response = await generateWithFallback({
         contents: prompt,
         config: {
             responseMimeType: "application/json",

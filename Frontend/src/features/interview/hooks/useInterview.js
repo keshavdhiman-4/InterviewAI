@@ -4,6 +4,18 @@ import { InterviewContext } from "../interview.context"
 import { useParams } from "react-router"
 
 
+function formatApiErrorMessage(rawMessage, fallback) {
+    if (!rawMessage) return fallback
+    try {
+        const parsed = JSON.parse(rawMessage)
+        if (parsed?.error?.message) return parsed.error.message
+        if (parsed?.message) return parsed.message
+    } catch {
+        // not JSON
+    }
+    return rawMessage
+}
+
 export const useInterview = () => {
 
     const context = useContext(InterviewContext)
@@ -91,7 +103,7 @@ export const useInterview = () => {
             } else if (err?.response?.data?.message) {
                 message = err.response.data.message
             }
-            setPdfError(message)
+            setPdfError(formatApiErrorMessage(message, "Failed to generate resume PDF."))
         } finally {
             setPdfLoading(false)
         }
